@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prabin Gurung | Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#030303',
+            panel: '#080808',
+            mint: '#00ffa3',
+            'mint-dark': '#00b372',
+            border: 'rgba(255,255,255,0.08)',
+            'border-strong': 'rgba(255,255,255,0.15)',
+            sub: '#888888',
+            purple: '#a855f7',
+            cyan: '#06b6d4',
+            pink: '#ec4899',
+            blue: '#3b82f6',
+          },
+          letterSpacing: { tightest: '-0.04em' },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #00ffa3 #030303; }
+    body { background: #030303; color: #e0e0e0; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f0f0f; }
+    ::-webkit-scrollbar-thumb { background: #00ffa3; border-radius: 3px; }
+
+    /* 3D Canvas */
+    #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    /* Scanlines */
+    .scanlines {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.06) 50%, rgba(0,0,0,0.06) 100%);
+      background-size: 100% 4px; opacity: 0.4; mix-blend-mode: overlay;
+      pointer-events: none; z-index: 1;
+    }
+
+    /* Glass */
+    .glass {
+      background: rgba(11, 11, 11, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* 3D Profile */
+    .profile-3d-wrapper { perspective: 1200px; }
+    .profile-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .profile-3d:hover { transform: rotateY(15deg) rotateX(-5deg) scale(1.05); }
+    .profile-ring {
+      background: conic-gradient(from 0deg, #00ffa3, #06b6d4, #a855f7, #ec4899, #3b82f6, #00ffa3);
+      padding: 4px; border-radius: 50%;
+      animation: spin-slow 6s linear infinite;
+    }
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+    /* Floating */
+    .float { animation: float 6s ease-in-out infinite; }
+    .float-delay { animation: float 6s ease-in-out 2s infinite; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+
+    /* Typing cursor */
+    .typing-cursor::after {
+      content: '|'; animation: blink 1s step-end infinite; color: #00ffa3; font-weight: 300;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* Gradient text */
+    .gradient-text {
+      background: linear-gradient(135deg, #00ffa3, #06b6d4, #a855f7);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .gradient-text-rainbow {
+      background: linear-gradient(135deg, #00ffa3, #06b6d4, #3b82f6, #a855f7, #ec4899);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* 3D Card */
+    .card-3d { perspective: 800px; }
+    .card-3d-inner {
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease;
+    }
+    .card-3d:hover .card-3d-inner {
+      transform: rotateY(8deg) rotateX(5deg) translateZ(20px);
+      box-shadow: 0 25px 60px -12px rgba(0, 255, 163, 0.15), 0 0 40px rgba(0, 255, 163, 0.05);
+    }
+
+    /* Skill 3D */
+    .skill-3d { perspective: 600px; }
+    .skill-3d-inner {
+      transform-style: preserve-3d;
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .skill-3d:hover .skill-3d-inner {
+      transform: translateZ(30px) rotateX(-5deg);
+    }
+
+    /* Glow border on hover */
+    .glow-hover { position: relative; overflow: hidden; }
+    .glow-hover::before {
+      content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+      background: linear-gradient(45deg, #00ffa3, #06b6d4, #a855f7, #ec4899, #00ffa3);
+      background-size: 400% 400%; border-radius: inherit; z-index: -1;
+      opacity: 0; transition: opacity 0.5s ease; animation: gradient-shift 3s ease infinite;
+    }
+    .glow-hover:hover::before { opacity: 1; }
+    @keyframes gradient-shift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Progress bar animation */
+    .progress-fill {
+      width: 0; transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .progress-fill.animated { width: var(--target-width); }
+
+    /* Social link 3D */
+    .social-3d {
+      perspective: 500px;
+      display: inline-block;
+    }
+    .social-3d a {
+      transform-style: preserve-3d;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: block;
+    }
+    .social-3d:hover a {
+      transform: translateZ(15px) rotateY(-10deg);
+    }
+
+    /* Form input glow */
+    .input-glow {
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .input-glow:focus {
+      border-color: #00ffa3;
+      box-shadow: 0 0 20px rgba(0, 255, 163, 0.15), inset 0 0 20px rgba(0, 255, 163, 0.03);
+      outline: none;
+    }
+
+    /* Particle dots */
+    .particle {
+      position: absolute; border-radius: 50%; pointer-events: none;
+      animation: particle-float linear infinite;
+    }
+    @keyframes particle-float {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* Section reveal */
+    .reveal { opacity: 0; transform: translateY(60px); }
+
+    /* Nav active */
+    .nav-link { position: relative; }
+    .nav-link::after {
+      content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 2px;
+      background: linear-gradient(90deg, #00ffa3, #06b6d4);
+      transition: width 0.3s ease;
+    }
+    .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+
+    /* Orbit animation */
+    .orbit { animation: orbit 20s linear infinite; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    .orbit-reverse { animation: orbit-reverse 15s linear infinite; }
+    @keyframes orbit-reverse { to { transform: rotate(-360deg); } }
+
+    /* Pulse glow */
+    .pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(0,255,163,0.2); }
+      50% { box-shadow: 0 0 40px rgba(0,255,163,0.4), 0 0 80px rgba(0,255,163,0.1); }
+    }
+
+    /* Mobile menu */
+    .mobile-menu { transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    .mobile-menu.open { transform: translateX(0); }
+
+    /* Toast */
+    .toast {
+      transform: translateY(100px); opacity: 0;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- 3D Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="scanlines"></div>
+
+  <!-- Floating Particles (CSS) -->
+  <div id="css-particles" class="fixed inset-0 pointer-events-none z-[1]"></div>
+
+  <!-- NAVBAR -->
+  <nav class="fixed top-0 left-0 w-full h-16 z-50 glass flex items-center justify-between px-6 md:px-12">
+    <a href="#home" class="flex items-center gap-2 group">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-mint to-cyan flex items-center justify-center text-void font-bold text-sm transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">P</div>
+      <span class="text-lg font-semibold tracking-tight text-white">Prabin</span>
+    </a>
+    <ul class="hidden md:flex items-center gap-8">
+      <li><a href="#home" class="nav-link text-xs font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Home</a></li>
+      <li><a href="#about" class="nav-link text-xs font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">About</a></li>
+      <li><a href="#skills" class="nav-link text-xs font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Skills</a></li>
+      <li><a href="#contact" class="nav-link text-xs font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Contact</a></li>
+    </ul>
+    <button id="menu-btn" class="md:hidden w-8 h-8 flex flex-col items-center justify-center gap-1.5">
+      <span class="w-6 h-0.5 bg-white transition-all duration-300" id="bar1"></span>
+      <span class="w-6 h-0.5 bg-white transition-all duration-300" id="bar2"></span>
+      <span class="w-4 h-0.5 bg-white transition-all duration-300 ml-auto" id="bar3"></span>
+    </button>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="mobile-menu fixed top-16 right-0 w-64 h-[calc(100vh-4rem)] z-40 glass flex flex-col pt-12 px-8 gap-6">
+    <a href="#home" class="mobile-link text-sm font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Home</a>
+    <a href="#about" class="mobile-link text-sm font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">About</a>
+    <a href="#skills" class="mobile-link text-sm font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Skills</a>
+    <a href="#contact" class="mobile-link text-sm font-semibold uppercase tracking-wide text-sub hover:text-mint transition-colors">Contact</a>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section id="home" class="relative min-h-screen flex flex-col items-center justify-center px-6 pt-16 z-10">
+    <!-- Orbit rings -->
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div class="orbit w-[500px] h-[500px] md:w-[700px] md:h-[700px] rounded-full border border-border opacity-30"></div>
+    </div>
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div class="orbit-reverse w-[350px] h-[350px] md:w-[500px] md:h-[500px] rounded-full border border-purple/20 opacity-40"></div>
+    </div>
+
+    <!-- 3D Profile Image -->
+    <div class="profile-3d-wrapper mb-8 float reveal">
+      <div class="profile-3d">
+        <div class="profile-ring">
+          <div class="w-32 h-32 md:w-44 md:h-44 rounded-full overflow-hidden bg-void">
+            <img src="profile.jpeg" alt="Prabin Gurung" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\'w-full h-full bg-gradient-to-br from-mint/20 to-purple/20 flex items-center justify-center text-3xl font-bold text-mint\'>PG</div>'">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Text -->
+    <div class="text-center max-w-3xl reveal">
+      <p class="text-xs font-mono tracking-widest uppercase text-mint mb-4">// welcome to my universe</p>
+      <h1 class="text-4xl md:text-7xl font-semibold leading-none tracking-tightest mb-6">
+        Hello, I'm <br>
+        <span class="gradient-text-rainbow typing-cursor">Prabin Gurung</span>
+      </h1>
+      <p class="text-lg md:text-xl text-sub font-light leading-relaxed mb-2">Welcome to My Student Portfolio</p>
+      <p class="text-sm md:text-base text-sub/70 font-light leading-relaxed mb-10 max-w-xl mx-auto">
+        I'm a BSc. CSIT student learning web development and programming. Check out my journey!
+      </p>
+    </div>
+
+    <!-- Social Links -->
+    <div class="flex flex-wrap justify-center gap-4 mb-12 reveal">
+      <div class="social-3d">
+        <a href="https://www.facebook.com/share/1CHcuny5kY/?mibextid=wwXIfr" target="_blank" class="glass px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wide text-sub hover:text-blue hover:border-blue/30 transition-all duration-300 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          Facebook
+        </a>
+      </div>
+      <div class="social-3d">
+        <a href="https://www.instagram.com/prabin_lamichhane_gurung?igsh=Y2J3YzR3N29xZjhr&utm_source=qr" target="_blank" class="glass px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wide text-sub hover:text-pink hover:border-pink/30 transition-all duration-300 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+          Instagram
+        </a>
+      </div>
+      <div class="social-3d">
+        <a href="https://github.com/prabingrg4566-hue" target="_blank" class="glass px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wide text-sub hover:text-white hover:border-white/30 transition-all duration-300 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          GitHub
+        </a>
+      </div>
+      <div class="social-3d">
+        <a href="https://www.linkedin.com/in/prabin-gurung-b526693a1" target="_blank" class="glass px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wide text-sub hover:text-cyan hover:border-cyan/30 transition-all duration-300 flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
+      <span class="text-[9px] font-mono tracking-widest uppercase text-sub">Scroll</span>
+      <svg class="w-4 h-4 text-mint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+    </div>
+  </section>
+
+  <!-- ABOUT SECTION -->
+  <section id="about" class="relative z-10 py-24 md:py-32 px-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="reveal mb-16 text-center">
+        <p class="text-[10px] font-mono tracking-widest uppercase text-mint mb-3">// 01</p>
+        <h2 class="text-3xl md:text-4xl font-semibold tracking-tight">About <span class="gradient-text">Me</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+        <!-- Left: 3D About Card -->
+        <div class="card-3d reveal">
+          <div class="card-3d-inner glass rounded-2xl p-8 md:p-10 h-full">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-mint/20 to-cyan/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-mint" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+              </div>
+              <h3 class="text-lg font-semibold tracking-tight text-white">Who I Am</h3>
+            </div>
+            <p class="text-sm text-sub leading-relaxed mb-4">
+              Hi there! I'm <span class="text-mint font-medium">Prabin Gurung</span>, currently studying BSc.CSIT at <span class="text-cyan font-medium">Kathmandu College of Technology</span>. I'm passionate about learning web development and programming.
+            </p>
+            <p class="text-sm text-sub leading-relaxed">
+              I'm just starting my coding journey and love creating websites and learning new technologies. This portfolio showcases my learning progress.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Learning Path Card -->
+        <div class="card-3d reveal">
+          <div class="card-3d-inner glass rounded-2xl p-8 md:p-10 h-full">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple/20 to-pink/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-purple" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"/></svg>
+              </div>
+              <h3 class="text-lg font-semibold tracking-tight text-white">What I'm Learning</h3>
+            </div>
+            <div class="space-y-4">
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border hover:border-mint/30 transition-colors">
+                <span class="text-lg">⚡</span>
+                <span class="text-sm text-sub">C Programming</span>
+                <span class="ml-auto text-[9px] font-mono tracking-wider text-mint/70 uppercase">Foundation</span>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border hover:border-orange/30 transition-colors">
+                <span class="text-lg">🌐</span>
+                <span class="text-sm text-sub">HTML & CSS</span>
+                <span class="ml-auto text-[9px] font-mono tracking-wider text-orange/70 uppercase">Building</span>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border hover:border-yellow/30 transition-colors">
+                <span class="text-lg">🚀</span>
+                <span class="text-sm text-sub">JavaScript</span>
+                <span class="ml-auto text-[9px] font-mono tracking-wider text-yellow/70 uppercase">Exploring</span>
+              </div>
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border hover:border-purple/30 transition-colors">
+                <span class="text-lg">🔮</span>
+                <span class="text-sm text-sub">React & Python</span>
+                <span class="ml-auto text-[9px] font-mono tracking-wider text-purple/70 uppercase">Future</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+        <div class="glass rounded-xl p-6 text-center card-3d reveal">
+          <div class="card-3d-inner">
+            <div class="text-2xl md:text-3xl font-bold gradient-text mb-1" data-count="1">0</div>
+            <p class="text-[10px] font-mono tracking-widest uppercase text-sub">Year Learning</p>
+          </div>
+        </div>
+        <div class="glass rounded-xl p-6 text-center card-3d reveal">
+          <div class="card-3d-inner">
+            <div class="text-2xl md:text-3xl font-bold gradient-text mb-1" data-count="4">0</div>
+            <p class="text-[10px] font-mono tracking-widest uppercase text-sub">Technologies</p>
+          </div>
+        </div>
+        <div class="glass rounded-xl p-6 text-center card-3d reveal">
+          <div class="card-3d-inner">
+            <div class="text-2xl md:text-3xl font-bold gradient-text mb-1" data-count="3">0</div>
+            <p class="text-[10px] font-mono tracking-widest uppercase text-sub">Projects Done</p>
+          </div>
+        </div>
+        <div class="glass rounded-xl p-6 text-center card-3d reveal">
+          <div class="card-3d-inner">
+            <div class="text-2xl md:text-3xl font-bold gradient-text mb-1">∞</div>
+            <p class="text-[10px] font-mono tracking-widest uppercase text-sub">Passion</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS SECTION -->
+  <section id="skills" class="relative z-10 py-24 md:py-32 px-6">
+    <!-- Gradient bg -->
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-mint/[0.02] to-transparent pointer-events-none"></div>
+
+    <div class="max-w-6xl mx-auto relative">
+      <div class="reveal mb-16 text-center">
+        <p class="text-[10px] font-mono tracking-widest uppercase text-mint mb-3">// 02</p>
+        <h2 class="text-3xl md:text-4xl font-semibold tracking-tight">My <span class="gradient-text">Skills</span></h2>
+        <p class="text-sm text-sub mt-3">Learning progress — always improving ✨</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- HTML -->
+        <div class="skill-3d reveal">
+          <div class="skill-3d-inner glass rounded-2xl p-6 md:p-8 glow-hover">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange/20 to-red/20 flex items-center justify-center text-2xl">🟧</div>
+                <div>
+                  <h3 class="text-base font-semibold tracking-tight text-white">HTML</h3>
+                  <p class="text-[10px] font-mono tracking-wider text-sub uppercase">Structure & Semantics</p>
+                </div>
+              </div>
+              <span class="text-2xl font-bold text-orange">80%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/[0.05] overflow-hidden">
+              <div class="progress-fill h-full rounded-full bg-gradient-to-r from-orange to-red" style="--target-width: 80%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CSS -->
+        <div class="skill-3d reveal">
+          <div class="skill-3d-inner glass rounded-2xl p-6 md:p-8 glow-hover">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue/20 to-cyan/20 flex items-center justify-center text-2xl">🟦</div>
+                <div>
+                  <h3 class="text-base font-semibold tracking-tight text-white">CSS</h3>
+                  <p class="text-[10px] font-mono tracking-wider text-sub uppercase">Styling & Layout</p>
+                </div>
+              </div>
+              <span class="text-2xl font-bold text-blue">70%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/[0.05] overflow-hidden">
+              <div class="progress-fill h-full rounded-full bg-gradient-to-r from-blue to-cyan" style="--target-width: 70%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- JavaScript -->
+        <div class="skill-3d reveal">
+          <div class="skill-3d-inner glass rounded-2xl p-6 md:p-8 glow-hover">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow/20 to-orange/20 flex items-center justify-center text-2xl">🟨</div>
+                <div>
+                  <h3 class="text-base font-semibold tracking-tight text-white">JavaScript</h3>
+                  <p class="text-[10px] font-mono tracking-wider text-sub uppercase">Logic & Interactivity</p>
+                </div>
+              </div>
+              <span class="text-2xl font-bold text-yellow">50%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/[0.05] overflow-hidden">
+              <div class="progress-fill h-full rounded-full bg-gradient-to-r from-yellow to-orange" style="--target-width: 50%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Git & GitHub -->
+        <div class="skill-3d reveal">
+          <div class="skill-3d-inner glass rounded-2xl p-6 md:p-8 glow-hover">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple/20 to-pink/20 flex items-center justify-center text-2xl">🔄</div>
+                <div>
+                  <h3 class="text-base font-semibold tracking-tight text-white">Git & GitHub</h3>
+                  <p class="text-[10px] font-mono tracking-wider text-sub uppercase">Version Control</p>
+                </div>
+              </div>
+              <span class="text-2xl font-bold text-purple">60%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/[0.05] overflow-hidden">
+              <div class="progress-fill h-full rounded-full bg-gradient-to-r from-purple to-pink" style="--target-width: 60%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extra skills pills -->
+      <div class="flex flex-wrap justify-center gap-3 mt-12 reveal">
+        <span class="glass px-4 py-2 rounded-full text-xs font-mono text-sub hover:text-mint hover:border-mint/30 transition-all cursor-default">C Programming</span>
+        <span class="glass px-4 py-2 rounded-full text-xs font-mono text-sub hover:text-cyan hover:border-cyan/30 transition-all cursor-default">Responsive Design</span>
+        <span class="glass px-4 py-2 rounded-full text-xs font-mono text-sub hover:text-purple hover:border-purple/30 transition-all cursor-default">Flexbox & Grid</span>
+        <span class="glass px-4 py-2 rounded-full text-xs font-mono text-sub hover:text-pink hover:border-pink/30 transition-all cursor-default">Problem Solving</span>
+        <span class="glass px-4 py-2 rounded-full text-xs font-mono text-sub hover:text-blue hover:border-blue/30 transition-all cursor-default">Tailwind CSS</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section id="contact" class="relative z-10 py-24 md:py-32 px-6">
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-purple/[0.02] to-transparent pointer-events-none"></div>
+
+    <div class="max-w-6xl mx-auto relative">
+      <div class="reveal mb-16 text-center">
+        <p class="text-[10px] font-mono tracking-widest uppercase text-mint mb-3">// 03</p>
+        <h2 class="text-3xl md:text-4xl font-semibold tracking-tight">Get In <span class="gradient-text">Touch</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-8">
+        <!-- Contact Info -->
+        <div class="md:col-span-2 space-y-6 reveal">
+          <div class="glass rounded-2xl p-6 card-3d">
+            <div class="card-3d-inner">
+              <p class="text-sm text-sub leading-relaxed mb-6">
+                I'm always excited to connect with fellow students, mentors, or anyone interested in web development! Feel free to reach out if you have questions about my learning journey or want to collaborate on projects.
+              </p>
+              <div class="space-y-4">
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-mint/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg class="w-4 h-4 text-mint" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-mono tracking-wider text-sub uppercase mb-0.5">Email</p>
+                    <a href="mailto:prabingurung2082@kct.edu.np" class="text-sm text-mint hover:underline break-all">prabingurung2082@kct.edu.np</a>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-cyan/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg class="w-4 h-4 text-cyan" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-mono tracking-wider text-sub uppercase mb-0.5">Phone</p>
+                    <a href="tel:+9779746983477" class="text-sm text-cyan hover:underline">+977-9746983477</a>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-purple/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg class="w-4 h-4 text-purple" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-mono tracking-wider text-sub uppercase mb-0.5">Location</p>
+                    <p class="text-sm text-purple">Kathmandu, Nepal</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="md:col-span-3 card-3d reveal">
+          <div class="card-3d-inner glass rounded-2xl p-8 md:p-10">
+            <h3 class="text-lg font-semibold tracking-tight text-white mb-6">Send me a message</h3>
+            <form id="contact-form" class="space-y-5">
+              <div>
+                <label class="block text-[10px] font-mono tracking-wider text-sub uppercase mb-2">Your Name</label>
+                <input type="text" required placeholder="John Doe" class="input-glow w-full bg-white/[0.03] rounded-xl px-4 py-3 text-sm text-white placeholder-white/20 font-light">
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono tracking-wider text-sub uppercase mb-2">Your Email</label>
+                <input type="email" required placeholder="john@example.com" class="input-glow w-full bg-white/[0.03] rounded-xl px-4 py-3 text-sm text-white placeholder-white/20 font-light">
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono tracking-wider text-sub uppercase mb-2">Your Message</label>
+                <textarea rows="5" placeholder="Write your message here..." class="input-glow w-full bg-white/[0.03] rounded-xl px-4 py-3 text-sm text-white placeholder-white/20 font-light resize-none"></textarea>
+              </div>
+              <button type="submit" class="relative w-full py-3 rounded-xl bg-gradient-to-r from-mint to-cyan text-void text-xs font-semibold uppercase tracking-wide overflow-hidden group transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,255,163,0.3)]">
+                <span class="relative z-10 flex items-center justify-center gap-2">
+                  Send Message
+                  <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+                </span>
+                <div class="absolute inset-0 bg-gradient-to-r from-cyan to-mint opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 border-t border-border py-12 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-md bg-gradient-to-br from-mint to-cyan flex items-center justify-center text-void font-bold text-[10px]">P</div>
+        <span class="text-sm text-sub">©️ 2026 Prabin Gurung. All rights reserved.</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="https://www.facebook.com/share/1CHcuny5kY/?mibextid=wwXIfr" target="_blank" class="text-sub hover:text-blue transition-colors">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
+        <a href="https://www.instagram.com/prabin_lamichhane_gurung?igsh=Y2J3YzR3N29xZjhr&utm_source=qr" target="_blank" class="text-sub hover:text-pink transition-colors">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        </a>
+        <a href="https://github.com/prabingrg4566-hue" target="_blank" class="text-sub hover:text-white transition-colors">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+        </a>
+        <a href="https://www.linkedin.com/in/prabin-gurung-b526693a1" target="_blank" class="text-sub hover:text-cyan transition-colors">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        </a>
+      </div>
+      <p class="text-[10px] font-mono tracking-wider text-sub/50">Built with 💚 & code</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast fixed bottom-6 right-6 z-[100] glass rounded-xl px-6 py-4 flex items-center gap-3 border-mint/30">
+    <div class="w-8 h-8 rounded-full bg-mint/20 flex items-center justify-center">
+      <svg class="w-4 h-4 text-mint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4.5 12.75l6 6 9-13.5"/></svg>
+    </div>
+    <span class="text-sm text-white">Message sent successfully!</span>
+  </div>
+
+  <script>
+    // ========================
+    // THREE.JS 3D BACKGROUND
+    // ========================
+    const canvas = document.getElementById('bg-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 5;
+
+    // Particle system
+    const particleCount = 1500;
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+    const sizes = new Float32Array(particleCount);
+
+    const colorPalette = [
+      new THREE.Color('#00ffa3'),
+      new THREE.Color('#06b6d4'),
+      new THREE.Color('#a855f7'),
+      new THREE.Color('#ec4899'),
+      new THREE.Color('#3b82f6'),
+    ];
+
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 20;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+
+      const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+
+      sizes[i] = Math.random() * 3 + 0.5;
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    particleGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const particleMaterial = new THREE.PointsMaterial({
+      size: 0.03,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.6,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
+    scene.add(particles);
+
+    // Wireframe geometry
+    const torusGeometry = new THREE.TorusGeometry(2, 0.5, 16, 100);
+    const torusMaterial = new THREE.MeshBasicMaterial({
+      color: 0x00ffa3, wireframe: true, transparent: true, opacity: 0.04
+    });
+    const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+    torus.position.set(3, -1, -3);
+    scene.add(torus);
+
+    const icosaGeometry = new THREE.IcosahedronGeometry(1.5, 1);
+    const icosaMaterial = new THREE.MeshBasicMaterial({
+      color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.04
+    });
+    const icosa = new THREE.Mesh(icosaGeometry, icosaMaterial);
+    icosa.position.set(-3, 2, -4);
+    scene.add(icosa);
+
+    // Mouse interaction
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    // Scroll interaction
+    let scrollProgress = 0;
+    window.addEventListener('scroll', () => {
+      scrollProgress = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+    });
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const time = Date.now() * 0.001;
+
+      // Rotate particles
+      particles.rotation.y += 0.0003;
+      particles.rotation.x += 0.0001;
+
+      // Mouse follow
+      particles.rotation.y += (mouseX * 0.1 - particles.rotation.y) * 0.02;
+      particles.rotation.x += (mouseY * 0.1 - particles.rotation.x) * 0.02;
+
+      // Rotate wireframes
+      torus.rotation.x = time * 0.2;
+      torus.rotation.y = time * 0.3;
+      icosa.rotation.x = time * 0.15;
+      icosa.rotation.z = time * 0.2;
+
+      // Scroll effect on camera
+      camera.position.z = 5 + scrollProgress * 3;
+      camera.position.y = -scrollProgress * 2;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ========================
+    // CSS PARTICLES
+    // ========================
+    const particleContainer = document.getElementById('css-particles');
+    function createCSSParticle() {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      const size = Math.random() * 4 + 2;
+      const colors = ['#00ffa3', '#06b6d4', '#a855f7', '#ec4899', '#3b82f6'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      particle.style.cssText = `
+        width: ${size}px; height: ${size}px;
+        background: ${color};
+        box-shadow: 0 0 ${size * 2}px ${color};
+        left: ${Math.random() * 100}%;
+        bottom: -10px;
+        animation-duration: ${Math.random() * 15 + 10}s;
+        animation-delay: ${Math.random() * 5}s;
+      `;
+      particleContainer.appendChild(particle);
+      setTimeout(() => particle.remove(), 25000);
+    }
+    setInterval(createCSSParticle, 800);
+
+    // ========================
+    // GSAP SCROLL ANIMATIONS
+    // ========================
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Reveal animations
+    document.querySelectorAll('.reveal').forEach((el, i) => {
+      gsap.fromTo(el, 
+        { opacity: 0, y: 60 },
+        {
+          opacity: 1, y: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 85%',
+            end: 'top 50%',
+            toggleActions: 'play none none reverse',
+          },
+          delay: i % 4 * 0.1,
+        }
+      );
+    });
+
+    // Progress bars
+    document.querySelectorAll('.progress-fill').forEach(bar => {
+      ScrollTrigger.create({
+        trigger: bar,
+        start: 'top 85%',
+        onEnter: () => bar.classList.add('animated'),
+      });
+    });
+
+    // Counter animation
+    document.querySelectorAll('[data-count]').forEach(el => {
+      const target = parseInt(el.getAttribute('data-count'));
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 85%',
+        onEnter: () => {
+          gsap.to({ val: 0 }, {
+            val: target, duration: 2, ease: 'power2.out',
+            onUpdate: function() { el.textContent = Math.round(this.targets()[0].val); }
+          });
+        }
+      });
+    });
+
+    // ========================
+    // MOBILE MENU
+    // ========================
+    const menuBtn = document.getElementById('menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const bar1 = document.getElementById('bar1');
+    const bar2 = document.getElementById('bar2');
+    const bar3 = document.getElementById('bar3');
+    let menuOpen = false;
+
+    menuBtn.addEventListener('click', () => {
+      menuOpen = !menuOpen;
+      mobileMenu.classList.toggle('open');
+      if (menuOpen) {
+        bar1.style.transform = 'rotate(45deg) translate(4px, 4px)';
+        bar2.style.opacity = '0';
+        bar3.style.transform = 'rotate(-45deg) translate(4px, -4px)';
+        bar3.style.width = '1.5rem';
+      } else {
+        bar1.style.transform = '';
+        bar2.style.opacity = '1';
+        bar3.style.transform = '';
+        bar3.style.width = '1rem';
+      }
+    });
+
+    document.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        bar1.style.transform = '';
+        bar2.style.opacity = '1';
+        bar3.style.transform = '';
+        bar3.style.width = '1rem';
+      });
+    });
+
+    // ========================
+    // ACTIVE NAV LINK
+    // ========================
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop - 100;
+        if (scrollY >= sectionTop) current = section.getAttribute('id');
+      });
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === `#${current}`) link.classList.add('active');
+      });
+    });
+
+    // ========================
+    // 3D TILT ON CARDS (mouse)
+    // ========================
+    document.querySelectorAll('.card-3d, .skill-3d').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = (y - centerY) / centerY * -8;
+        const rotateY = (x - centerX) / centerX * 8;
+        const inner = card.querySelector('.card-3d-inner, .skill-3d-inner');
+        if (inner) {
+          inner.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(20px)`;
+        }
+      });
+      card.addEventListener('mouseleave', () => {
+        const inner = card.querySelector('.card-3d-inner, .skill-3d-inner');
+        if (inner) inner.style.transform = '';
+      });
+    });
+
+    // ========================
+    // FORM HANDLING
+    // ========================
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      e.target.reset();
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    });
+  </script>
+</body>
+</html>
